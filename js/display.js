@@ -1,12 +1,12 @@
 // display.js — 前台顯示屏
-import { openStore } from './store.js?v=6c54854c';
-import { renderBracket } from './render.js?v=6c54854c';
-import { withDefaults, drawTiming } from './banner.js?v=6c54854c';
-import { createBannerUI } from './bannerui.js?v=6c54854c';
-import { parseJSON, esc } from './util.js?v=6c54854c';
-import { createBracket, setResult, analyze, nextMatch, publicView, autoTimes, revealSteps, MODE_ODD, MODE_POW2, THIRD } from './bracket.js?v=6c54854c';
-import { startStars } from './bg.js?v=6c54854c';
-import { createDrawFx, drawMask } from './drawfx.js?v=6c54854c';
+import { openStore } from './store.js?v=185c7ca7';
+import { renderBracket } from './render.js?v=185c7ca7';
+import { withDefaults, drawTiming } from './banner.js?v=185c7ca7';
+import { createBannerUI } from './bannerui.js?v=185c7ca7';
+import { parseJSON, esc } from './util.js?v=185c7ca7';
+import { createBracket, setResult, analyze, nextMatch, publicView, autoTimes, revealSteps, MODE_ODD, MODE_POW2, THIRD } from './bracket.js?v=185c7ca7';
+import { startStars } from './bg.js?v=185c7ca7';
+import { createDrawFx, drawMask } from './drawfx.js?v=185c7ca7';
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);

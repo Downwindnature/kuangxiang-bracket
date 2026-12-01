@@ -394,3 +394,7 @@ label.switch-row .sw::after { content: ''; position: absolute; top: 3px; left: 3
 label.switch-row input:checked + .sw { background: linear-gradient(180deg, #7d5eff, #5034d6); border-color: #b9a8ff; }
 label.switch-row input:checked + .sw::after { transform: translateX(20px); }
 label.switch-row input:focus-visible + .sw { outline: 2px solid rgba(140, 200, 255, .8); outline-offset: 2px; }
+
+/* 對戰流程：冠軍公告設定 */
+.champ-opt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(150, 130, 255, .2); }
+.champ-opt .hint { flex: 1 1 320px; margin: 0; }

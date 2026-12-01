@@ -1,7 +1,7 @@
 // render.js — 把賽程畫成 DOM（前台顯示屏與後台預覽共用）
-import { analyze, THIRD } from './bracket.js?v=6c54854c';
-import { layoutBracket } from './layout.js?v=6c54854c';
-import { esc, textWidth, FONT_STACK } from './util.js?v=6c54854c';
+import { analyze, THIRD } from './bracket.js?v=185c7ca7';
+import { layoutBracket } from './layout.js?v=185c7ca7';
+import { esc, textWidth, FONT_STACK } from './util.js?v=185c7ca7';
 
 const NAME_FONT_PX = 18;
 const SCORE_W = 38;
@@ -83,6 +83,7 @@ export function renderBracket(el, pub, opts = {}) {
     const n = t.kind === 'final' ? A.nodes[1] : A.third;
     let time = n && n.time && showTimes ? `<div class="bk-ttime">${esc(n.time)}</div>` : '';
     if (t.kind === 'final' && A.champion && st.showChampion !== false) time = `<div class="bk-ttime champ">冠軍　${esc(names[A.champion] || '')}</div>`;
+    if (t.kind === 'third' && A.thirdPlace && st.showChampion !== false) time = `<div class="bk-ttime champ third">季軍　${esc(names[A.thirdPlace] || '')}</div>`;
     html += `<div class="bk-title ${t.kind}" style="left:${t.x - 200}px;top:${t.top - P.timeH}px;width:400px;height:${t.h + P.timeH}px">${time}<div class="bk-ttext">${esc(t.text)}</div></div>`;
   }
 

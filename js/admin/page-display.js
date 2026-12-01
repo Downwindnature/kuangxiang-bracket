@@ -1,12 +1,12 @@
 // admin/page-display.js — 顯示屏設定：通知看板、賽程與比分、顯示內容與外觀
-import { S, saveBanner, saveSettings, saveBracket, emit, teamNames, publicTeamsPayload } from './state.js?v=6c54854c';
-import { analyze, allMatches, matchTitle, roundNames, setResult, clearResult, setScores, setTime, autoTimes, getNode, playOrder, publicView, teamCount } from '../bracket.js?v=6c54854c';
-import { withDefaults, resolveNext, liveText, extraLines, BANNER_DEFAULTS } from '../banner.js?v=6c54854c';
-import { createBannerUI } from '../bannerui.js?v=6c54854c';
-import { renderBracket } from '../render.js?v=6c54854c';
-import { regStats } from '../importer.js?v=6c54854c';
-import { esc } from '../util.js?v=6c54854c';
-import { toast, modal, confirmDlg, pageHead } from './ui.js?v=6c54854c';
+import { S, saveBanner, saveSettings, saveBracket, emit, teamNames, publicTeamsPayload } from './state.js?v=185c7ca7';
+import { analyze, allMatches, matchTitle, roundNames, setResult, clearResult, setScores, setTime, autoTimes, getNode, playOrder, publicView, teamCount } from '../bracket.js?v=185c7ca7';
+import { withDefaults, resolveNext, liveText, extraLines, BANNER_DEFAULTS, bannerState } from '../banner.js?v=185c7ca7';
+import { createBannerUI } from '../bannerui.js?v=185c7ca7';
+import { renderBracket } from '../render.js?v=185c7ca7';
+import { regStats } from '../importer.js?v=185c7ca7';
+import { esc } from '../util.js?v=185c7ca7';
+import { toast, modal, confirmDlg, pageHead } from './ui.js?v=185c7ca7';
 
 let timer = null;
 let pvUI = null; // 看板預覽
@@ -65,9 +65,14 @@ function renderBanner(body) {
   const nextOpts = ready.filter((n) => !n.done).map((n) => `<option value="${esc(n.id)}" ${String(b.next) === String(n.id) ? 'selected' : ''}>${esc(matchLabel(A, n, names))}</option>`).join('');
   const d = b.dur, t = b.tpl;
   const modeLabel = (bb, now) => {
-    if (bb.mode === 'result' && (now - (bb.at || 0)) / 1000 >= bb.dur.result) return '下一場請準備';
+    const st = bannerState(bb, { bracket: pubBracket(), settings: S.settings, now });
+    if (st.phase === 'podium') return `${st.podium.list.length > 1 ? '冠亞季公告' : '冠軍公告'}${st.podium.keep ? '（保持顯示）' : ''}`;
+    if ((bb.mode === 'result' || bb.mode === 'flow') && st.phase === 'prep') return '下一場請準備';
+    if (bb.mode === 'result' && st.phase === 'idle') return '待機';
     return { idle: '待機', flow: '對戰流程', result: '勝負公告', custom: '自訂公告', draw: '抽籤' }[bb.mode] || bb.mode;
   };
+  const fin = A && A.nodes[1] && A.nodes[1].type === 'match' ? A.nodes[1] : null;
+  const podiumText = A && A.third ? '冠軍 → 亞軍 → 季軍' : '冠軍';
   const modeText = modeLabel(b, S.store.now());
   const published = !!(S.bracket && S.bracket.published);
   const marquee = b.look === 'marquee';
@@ -90,7 +95,7 @@ function renderBanner(body) {
       </div>
       ${marquee
     ? '<p class="hint">跑馬燈：<b>正在比賽中</b>的對戰、<b>下一場請準備</b>與額外句子排成一列輪流捲動（不受下面的秒數影響）。按「開始這場」「結束本場、登錄比分」、發布公告或抽出新的一組時，會立刻換成新的內容。</p>'
-    : `<p class="hint">前台最上方的固定顯示屏。對戰流程：<b>VS</b>（${d.vs} 秒）→ <b>正在比賽中</b>（${d.live} 秒）→ <b>下一場請準備</b>（${d.next} 秒）${b.loop ? '→ 循環' : ''}。按「結束本場、登錄比分」後先顯示勝負公告（${d.result} 秒），接著一直顯示<b>下一場請準備</b>，直到按「開始下一場」。</p>`}
+    : `<p class="hint">前台最上方的固定顯示屏。對戰流程：<b>VS</b>（${d.vs} 秒）→ <b>正在比賽中</b>（${d.live} 秒）→ <b>下一場請準備</b>（${d.next} 秒）${b.loop ? '→ 循環' : ''}。按「結束本場、登錄比分」後先顯示勝負公告（${d.result} 秒），接著一直顯示<b>下一場請準備</b>，直到按「開始下一場」。冠軍賽打完會顯示冠軍公告（${podiumText}），${b.champKeep !== false ? '<b>保持顯示</b>' : '播完一輪就回到待機'}。</p>`}
     </section>
     <section class="card" id="bnFlow">
       <h3>對戰流程</h3>
@@ -105,6 +110,11 @@ function renderBanner(body) {
         <button id="bnFinish">🏁 結束本場、登錄比分</button>
         <button id="bnStartNext">⏩ 開始下一場</button>
         <button id="bnIdle" class="ghost">⏸ 回到待機</button>
+      </div>
+      <div class="champ-opt">
+        <label class="chk"><input type="checkbox" id="bnKeep" ${b.champKeep !== false ? 'checked' : ''}> 冠軍公告保持顯示</label>
+        <span class="hint">冠軍賽打完後，看板顯示冠軍（${d.champ} 秒）${A && A.third ? `，接著亞軍、季軍各 ${d.podium} 秒` : ''}。勾選 = ${A && A.third ? '一直輪流顯示冠亞季' : '一直顯示冠軍'}；不勾 = 播完一輪就回到待機。</span>
+        <button id="bnChamp" class="ghost" ${fin && fin.done ? '' : 'disabled'} title="${fin && fin.done ? '' : '冠軍賽打完才能用'}">🏆 播放冠軍公告</button>
       </div>
     </section>
     <section class="card" id="bnCustomCard">
@@ -124,12 +134,14 @@ function renderBanner(body) {
       <div class="btns"><button id="xSave" class="primary">儲存並套用到前台</button><button id="xClear" class="ghost">清空</button></div>
     </section>
     <details class="card fold" id="bnTiming" ${S.ui.bnTimingOpen ? 'open' : ''}>
-      <summary><h3>顯示時間與文字 <span class="hint">VS ${d.vs} 秒・比賽中 ${d.live} 秒・下一場 ${d.next} 秒・勝負公告 ${d.result} 秒</span></h3></summary>
+      <summary><h3>顯示時間與文字 <span class="hint">VS ${d.vs} 秒・比賽中 ${d.live} 秒・下一場 ${d.next} 秒・勝負公告 ${d.result} 秒・冠軍 ${d.champ} 秒</span></h3></summary>
       <div class="form-grid four">
         <label>VS 畫面（秒）<input type="number" min="0" max="120" id="dVs" value="${d.vs}"></label>
         <label>正在比賽中（秒）<input type="number" min="1" max="600" id="dLive" value="${d.live}"></label>
         <label>下一場請準備（秒）<input type="number" min="0" max="120" id="dNext" value="${d.next}"></label>
         <label>勝負公告（秒）<input type="number" min="1" max="120" id="dResult" value="${d.result}"></label>
+        <label>冠軍公告（秒）<input type="number" min="1" max="600" id="dChamp" value="${d.champ}"></label>
+        <label>亞軍、季軍各（秒）<input type="number" min="1" max="600" id="dPodium" value="${d.podium}"></label>
       </div>
       <label class="chk"><input type="checkbox" id="dLoop" ${b.loop ? 'checked' : ''}> 比賽中與下一場提示循環顯示（關掉就只跳一次「下一場請準備」）</label>
       <div class="form-grid two">
@@ -139,6 +151,8 @@ function renderBanner(body) {
         <label>下一場請準備<input id="tNext" value="${esc(t.next)}"></label>
         <label>勝負公告<input id="tResult" value="${esc(t.result)}"></label>
         <label>冠軍公告<input id="tChamp" value="${esc(t.champ)}"></label>
+        <label>亞軍公告（有季軍賽時）<input id="tSecond" value="${esc(t.second)}"></label>
+        <label>季軍公告（有季軍賽時）<input id="tThirdP" value="${esc(t.thirdP)}"></label>
         <label>待機文字（留空 = 顯示賽事標題；兩個都留空 = 看板空白）<input id="tIdle" value="${esc(t.idle)}"></label>
       </div>
       <p class="hint">{A}、{B} = 兩隊名稱，{W} = 勝隊，{R} = 輪次，{T} = 賽事標題。文字裡的「VS」會自動加上特效。</p>
@@ -247,6 +261,18 @@ function renderBanner(body) {
     renderBanner(body);
   };
   $('bnIdle').onclick = async () => { await setBanner({ mode: 'idle', at: S.store.now() }, '已回到待機'); renderBanner(body); };
+  $('bnKeep').onchange = async () => {
+    const keep = $('bnKeep').checked;
+    await setBanner({ champKeep: keep }, keep ? '冠軍公告會保持顯示' : '冠軍公告播完一輪就回到待機');
+    renderBanner(body);
+  };
+  $('bnChamp').onclick = async () => {
+    const A2 = freshA();
+    const f = A2 && A2.nodes[1];
+    if (!f || !f.done) return toast('冠軍賽還沒打完', { type: 'warn' });
+    await setBanner({ mode: 'result', cur: f.id, at: S.store.now() }, '前台開始播放冠軍公告');
+    renderBanner(body);
+  };
   $('bnCustomGo').onclick = async () => {
     const text = $('bnCustom').value.trim();
     if (!text) return toast('請輸入公告內容', { type: 'warn' });
@@ -260,9 +286,9 @@ function renderBanner(body) {
   const num = (id, def, min) => { const v = Number($(id).value); return Number.isFinite(v) && v >= min ? v : def; };
   $('bnSave').onclick = async () => {
     await setBanner({
-      dur: { vs: num('dVs', 6, 0), live: num('dLive', 15, 1), next: num('dNext', 6, 0), result: num('dResult', 8, 1) },
+      dur: { vs: num('dVs', 6, 0), live: num('dLive', 15, 1), next: num('dNext', 6, 0), result: num('dResult', 8, 1), champ: num('dChamp', 12, 1), podium: num('dPodium', 6, 1) },
       loop: $('dLoop').checked,
-      tpl: { vs: $('tVs').value, live: $('tLive').value, liveTag: $('tLiveTag').value, next: $('tNext').value, result: $('tResult').value, champ: $('tChamp').value, idle: $('tIdle').value },
+      tpl: { vs: $('tVs').value, live: $('tLive').value, liveTag: $('tLiveTag').value, next: $('tNext').value, result: $('tResult').value, champ: $('tChamp').value, second: $('tSecond').value, thirdP: $('tThirdP').value, idle: $('tIdle').value },
     }, '已儲存');
     renderBanner(body);
   };
@@ -485,7 +511,7 @@ function renderLook(body) {
         <label class="chk"><input type="checkbox" id="sTimes" ${ck('showTimes')}> 顯示時間</label>
         <label class="chk"><input type="checkbox" id="sScores" ${ck('showScores')}> 顯示比分</label>
         <label class="chk"><input type="checkbox" id="sZero" ${ck('showZero')}> 還沒打的場次比分顯示 0</label>
-        <label class="chk"><input type="checkbox" id="sChamp" ${ck('showChampion')}> 決賽後顯示冠軍名稱</label>
+        <label class="chk"><input type="checkbox" id="sChamp" ${ck('showChampion')}> 賽程表上顯示冠軍、季軍名稱</label>
         <label class="chk"><input type="checkbox" id="sMembers" ${ck('listMembers')}> 參賽名單顯示隊員暱稱</label>
         <label class="chk"><input type="checkbox" id="sBtn" ${ck('showAdminBtn')}> 顯示「進入後台」按鈕</label>
         <label class="chk"><input type="checkbox" id="sGrid" ${ck('gridMotion')}> 背景格線動畫</label>

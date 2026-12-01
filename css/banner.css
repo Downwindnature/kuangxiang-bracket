@@ -86,6 +86,8 @@
 .bn-pill.draw { background: rgba(90, 200, 255, .9); color: #04203a; box-shadow: 0 0 16px rgba(90, 200, 255, .85); }
 .is-next .bn-line .tk-txt { color: #ffe2a8; }
 .is-champ .bn-line { font-size: 60px; }
+.is-podium.rank-2 .bn-line .tW { color: #e6eefa; text-shadow: 0 0 16px rgba(200, 220, 255, .95); }
+.is-podium.rank-3 .bn-line .tW { color: #f2b27c; text-shadow: 0 0 16px rgba(240, 160, 90, .9); }
 .bn-trophy { display: inline-block; margin-right: .2em; animation: kx-bounce 1.2s ease-in-out infinite; }
 @keyframes kx-bounce { 50% { transform: translateY(-8px); } }
 .bn-custom { width: 100%; }

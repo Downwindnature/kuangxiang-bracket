@@ -1,15 +1,15 @@
 // admin/page-draw.js — 選手抽籤：組隊媒合 → 賽程抽籤（含輪空設定）→ 公布／逐一揭曉
-import { S, saveTeams, saveBracket, saveBanner, saveSettings, saveDraw, snapshot, emit, rm, teamNames, liveBench, benchSet } from './state.js?v=6c54854c';
-import { buildTeams, refreshTeams, swapMembers, movePlayer, refKey, memberInfo, teamComplete, regMap } from '../matcher.js?v=6c54854c';
-import { matchOptions, drawOptions } from './power.js?v=6c54854c';
-import { createBracket, analyze, makeMask, byeSummary, roundCounts, roundNames, swapLeaves, publicView, teamCount, hasResults, MODE_ODD, MODE_POW2, MAX_TEAMS } from '../bracket.js?v=6c54854c';
-import { renderBracket } from '../render.js?v=6c54854c';
-import { regStats } from '../importer.js?v=6c54854c';
-import { withDefaults, DRAW_FX } from '../banner.js?v=6c54854c';
-import * as L from './livedraw.js?v=6c54854c';
-import { esc } from '../util.js?v=6c54854c';
-import { toast, confirmDlg, pageHead } from './ui.js?v=6c54854c';
-import { rosterTag } from './page-import.js?v=6c54854c';
+import { S, saveTeams, saveBracket, saveBanner, saveSettings, saveDraw, snapshot, emit, rm, teamNames, liveBench, benchSet } from './state.js?v=185c7ca7';
+import { buildTeams, refreshTeams, swapMembers, movePlayer, refKey, memberInfo, teamComplete, regMap } from '../matcher.js?v=185c7ca7';
+import { matchOptions, drawOptions } from './power.js?v=185c7ca7';
+import { createBracket, analyze, makeMask, byeSummary, roundCounts, roundNames, swapLeaves, publicView, teamCount, hasResults, MODE_ODD, MODE_POW2, MAX_TEAMS } from '../bracket.js?v=185c7ca7';
+import { renderBracket } from '../render.js?v=185c7ca7';
+import { regStats } from '../importer.js?v=185c7ca7';
+import { withDefaults, DRAW_FX } from '../banner.js?v=185c7ca7';
+import * as L from './livedraw.js?v=185c7ca7';
+import { esc } from '../util.js?v=185c7ca7';
+import { toast, confirmDlg, pageHead } from './ui.js?v=185c7ca7';
+import { rosterTag } from './page-import.js?v=185c7ca7';
 
 let busyTimer = null;
 let onSpy = null;

@@ -1,14 +1,15 @@
 // banner.js — 頂端固定顯示屏（通知看板）：VS → 正在比賽中 → 下一場請準備 …，所有時間與文字都可在後台設定
-import { analyze, getNode, nextMatch, matchTitle } from './bracket.js?v=6c54854c';
-import { esc, renderTpl } from './util.js?v=6c54854c';
+import { analyze, getNode, nextMatch, matchTitle } from './bracket.js?v=185c7ca7';
+import { esc, renderTpl } from './util.js?v=185c7ca7';
 
 export const BANNER_DEFAULTS = {
   mode: 'idle',        // idle 待機 / flow 對戰流程 / result 結果公告 / custom 自訂公告 / draw 抽籤
   at: 0,               // 開始時間（伺服器時間 ms）
   cur: null,           // 目前場次
   next: 'auto',        // 下一場：'auto' 自動、'none' 不顯示、或場次編號
-  dur: { vs: 6, live: 15, next: 6, result: 8 },
+  dur: { vs: 6, live: 15, next: 6, result: 8, champ: 12, podium: 6 },
   loop: true,          // 「正在比賽中」與「下一場請準備」是否循環
+  champKeep: true,     // 冠軍公告保持顯示（有季軍賽時：冠軍 → 亞軍 → 季軍 一直輪流）；關掉 = 播完一輪就回到待機／下一場
   tpl: {
     vs: '{A} VS {B}',
     live: '{A} VS {B}',
@@ -16,6 +17,8 @@ export const BANNER_DEFAULTS = {
     next: '下一場 {A} VS {B} 請準備',
     result: '{W} 獲勝！',
     champ: '恭喜 {W} 奪得冠軍！',
+    second: '亞軍　{W}',
+    thirdP: '季軍　{W}',
     idle: '',
   },
   custom: '',
@@ -81,6 +84,32 @@ export function withDefaults(b) {
   return o;
 }
 
+// ── 冠軍公告：冠軍賽打完後顯示。有季軍賽時依序顯示 冠軍（比較久）→ 亞軍 → 季軍 ──
+export function podiumOf(A) {
+  if (!A || !A.champion) return [];
+  const list = [{ rank: 1, id: A.champion }];
+  if (A.third) {
+    if (A.runnerUp) list.push({ rank: 2, id: A.runnerUp });
+    if (A.thirdPlace) list.push({ rank: 3, id: A.thirdPlace }); // 季軍賽還沒打完就先不顯示
+  }
+  return list;
+}
+// 現在輪到哪一個名次；保持顯示 = 一直輪流，不保持 = 播完一輪 done
+export function podiumAt(b0, A, now) {
+  const b = withDefaults(b0);
+  const list = podiumOf(A);
+  if (!list.length) return null;
+  const champ = clampNum(b.dur.champ, 1, 600, BANNER_DEFAULTS.dur.champ);
+  const each = clampNum(b.dur.podium, 1, 600, BANNER_DEFAULTS.dur.podium);
+  const cycle = champ + each * (list.length - 1);
+  const t = Math.max(0, (now - (b.at || 0)) / 1000);
+  const keep = b.champKeep !== false;
+  if (!keep && t >= cycle) return { done: true, list, cycle, keep };
+  const tt = keep ? t % cycle : t;
+  const idx = tt < champ ? 0 : Math.min(list.length - 1, 1 + Math.floor((tt - champ) / each));
+  return { done: false, list, idx, place: list[idx], cycle, keep };
+}
+
 export function resolveNext(b, A) {
   if (!A) return null;
   if (b.next === 'none') return null;
@@ -128,10 +157,22 @@ function viewCtx(b0, { bracket, settings, now }) {
   let { phase } = bannerPhase(b, now, !!nxt);
   // 目前場次已經打完：不再回到「VS／正在比賽中」，改成一直顯示下一場請準備（沒有下一場就顯示結果）
   if (b.mode === 'flow' && cur && cur.done) phase = nxt ? 'prep' : 'result';
+  // 冠軍賽打完：冠軍公告（冠 → 亞 → 季），播完（不保持顯示時）才換成下一場／待機
+  let podium = null;
+  if ((b.mode === 'result' || b.mode === 'flow') && cur && cur.p === 1 && cur.done) {
+    podium = podiumAt(b, A, now);
+    phase = podium && !podium.done ? 'podium' : nxt ? 'prep' : 'idle';
+  }
   const title = (settings && settings.title) || ''; // 留空 = 前台不顯示標題
   const sub = (settings && settings.subtitle) || '';
   const roundOf = (n) => (A && n ? matchTitle(A, n) : '');
-  return { b, A, nm, cur, nxt, phase, title, sub, roundOf, now };
+  return { b, A, nm, cur, nxt, phase, podium, title, sub, roundOf, now };
+}
+
+// 給後台看現在看板在哪個階段
+export function bannerState(b0, opts) {
+  const { phase, podium } = viewCtx(b0, opts);
+  return { phase, podium };
 }
 
 // 每種內容：html = 一般看板用，line = 跑馬燈用的一行文字
@@ -189,6 +230,16 @@ const V = {
     const t = `${isFinal ? '<span class="bn-trophy">🏆</span>' : ''}${renderTpl(tpl, { W: nm(cur.winner), A: nm(cur.ent[0]), B: nm(cur.ent[1]), R: roundOf(cur), T: title })}`;
     return { key: `result|${cur.id}|${cur.winner}|${tpl}`, cls: isFinal ? 'is-champ' : 'is-result', html: `<div class="bn-kicker">${esc(k)}</div><div class="bn-line bn-big fit">${t}</div>`, line: `${kick(k)}${t}` };
   },
+  // 冠軍公告的其中一個名次（第 1 名和原本的冠軍公告一樣；亞軍、季軍用自己的文字和獎牌）
+  place(c, pl) {
+    if (pl.rank === 1) return V.result(c);
+    const { b, nm, title } = c;
+    const tpl = pl.rank === 2 ? b.tpl.second : b.tpl.thirdP;
+    const medal = pl.rank === 2 ? '🥈' : '🥉';
+    const k = '最終名次';
+    const t = `<span class="bn-trophy">${medal}</span>${renderTpl(tpl, { W: nm(pl.id), T: title })}`;
+    return { key: `podium|${pl.rank}|${pl.id}|${tpl}`, cls: `is-champ is-podium rank-${pl.rank}`, html: `<div class="bn-kicker">${k}</div><div class="bn-line bn-big fit">${t}</div>`, line: `${kick(k)}${t}` };
+  },
   custom(c) {
     const { b } = c;
     const ls = String(b.custom).split(/\n/).map((x) => x.trim()).filter(Boolean);
@@ -245,6 +296,7 @@ function matchLineOf(c, tpl, n) {
 export function bannerView(b0, opts) {
   const c = viewCtx(b0, opts);
   const { phase, cur, nxt, b } = c;
+  if (phase === 'podium') return V.place(c, c.podium.place);
   if (phase === 'vs' && cur) return V.vs(c);
   if ((phase === 'live' || (phase === 'vs' && !cur)) && cur) return V.live(c);
   if ((phase === 'next' || phase === 'prep') && nxt) return V.next(c, phase);
@@ -261,7 +313,8 @@ export function marqueeSegments(b0, opts) {
   const segs = [];
   const push = (v) => { if (v && v.line) segs.push({ key: v.key, html: v.line }); };
   if (b.mode === 'flow' || b.mode === 'result') {
-    if (cur && cur.done) push(V.result(c));
+    if (c.podium) { if (!c.podium.done) c.podium.list.forEach((pl) => push(V.place(c, pl))); } // 冠軍公告：冠亞季排成一列
+    else if (cur && cur.done) push(V.result(c));
     else if (cur && b.mode === 'flow') push(V.live(c));
     if (nxt) push(V.next(c, b.mode === 'flow' && cur && !cur.done ? 'next' : 'prep'));
   } else if (b.mode === 'custom' && b.custom) push(V.custom(c));

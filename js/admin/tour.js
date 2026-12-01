@@ -1,7 +1,7 @@
 // admin/tour.js — 使用教學：一步一步帶你看過後台
 // 第一次進後台會自動開始；左邊選單的「使用教學」可以從頭再看，每頁標題旁的「？這頁怎麼用」只看那一頁。
 // 教學只會換頁、切換分頁標籤、捲動畫面，不會按任何會改資料的按鈕。
-import { toast } from './ui.js?v=6c54854c';
+import { toast } from './ui.js?v=185c7ca7';
 
 const DONE_KEY = 'kxb-tour-done';
 const VERSION = '1';
@@ -40,7 +40,7 @@ export const STEPS = [
   { chapter: 'display', page: 'display', tab: 'banner', target: '#bnPreview', title: '③ 顯示屏設定｜看板預覽',
     body: '這是前台最上面那塊看板現在的樣子。下面可以切換「<b>一般</b>」或「<b>跑馬燈</b>」樣式，一切換前台就會跟著變。' },
   { chapter: 'display', page: 'display', tab: 'banner', target: '#bnFlow', title: '比賽當天主要在這裡操作',
-    body: '選目前場次 →「<b>開始這場</b>」→ 打完按「<b>結束本場、登錄比分</b>」→「<b>開始下一場</b>」。<br>前台會自動顯示 VS、正在比賽中、下一場請準備和勝負公告。' },
+    body: '選目前場次 →「<b>開始這場</b>」→ 打完按「<b>結束本場、登錄比分</b>」→「<b>開始下一場</b>」。<br>前台會自動顯示 VS、正在比賽中、下一場請準備和勝負公告；冠軍賽打完會顯示冠軍公告（有季軍賽時冠 → 亞 → 季），下面可以選要不要保持顯示。' },
   { chapter: 'display', page: 'display', tab: 'banner', target: '#bnCustomCard', title: '臨時公告',
     body: '有事情要通知大家（例如：比賽延後 10 分鐘），寫在這裡按「發布公告」，取消後會回到原本的對戰畫面。' },
   { chapter: 'display', page: 'display', tab: 'banner', target: '#bnExtra', title: '額外顯示句子',

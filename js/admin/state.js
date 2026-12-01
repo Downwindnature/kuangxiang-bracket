@@ -1,10 +1,10 @@
 // admin/state.js — 後台的資料狀態、存檔、發布到前台、還原紀錄
-import { PATHS } from '../store.js?v=6c54854c';
-import { parseJSON } from '../util.js?v=6c54854c';
-import { publicView, teamCount, clone } from '../bracket.js?v=6c54854c';
-import { regMap, teamLabel, memberInfo } from '../matcher.js?v=6c54854c';
-import { checkRegs } from '../importer.js?v=6c54854c';
-import { withDefaults } from '../banner.js?v=6c54854c';
+import { PATHS } from '../store.js?v=185c7ca7';
+import { parseJSON } from '../util.js?v=185c7ca7';
+import { publicView, teamCount, clone } from '../bracket.js?v=185c7ca7';
+import { regMap, teamLabel, memberInfo } from '../matcher.js?v=185c7ca7';
+import { checkRegs } from '../importer.js?v=185c7ca7';
+import { withDefaults } from '../banner.js?v=185c7ca7';
 
 export const SETTINGS_DEFAULTS = {
   title: '',          // 賽事標題：預設留空（前台看板待機時就是空白）

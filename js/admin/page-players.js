@@ -1,13 +1,13 @@
 // admin/page-players.js — 選手列表：每位選手的遊戲名稱、遊戲 ID、Discord、所屬隊伍
 // 點選手 → 選手資料（每一項都可以直接修改、複製；也可以打開完整的報名資料）。右上角「⚙ 設定」裡有進階功能，預設關閉；
 // 開啟後每位選手資料裡才會多一個「⚙ 設定」，列表本身看起來完全一樣。
-import { S, rm, emit, saveRegs, saveTeams, liveBench, benchSet } from './state.js?v=6c54854c';
-import { toast, modal, confirmDlg, pageHead } from './ui.js?v=6c54854c';
-import { esc } from '../util.js?v=6c54854c';
-import { teamLabel, movePlayer, memberInfo } from '../matcher.js?v=6c54854c';
-import * as I from '../importer.js?v=6c54854c';
-import { openRegDialog } from './page-import.js?v=6c54854c';
-import * as P from './power.js?v=6c54854c';
+import { S, rm, emit, saveRegs, saveTeams, liveBench, benchSet } from './state.js?v=185c7ca7';
+import { toast, modal, confirmDlg, pageHead } from './ui.js?v=185c7ca7';
+import { esc } from '../util.js?v=185c7ca7';
+import { teamLabel, movePlayer, memberInfo } from '../matcher.js?v=185c7ca7';
+import * as I from '../importer.js?v=185c7ca7';
+import { openRegDialog } from './page-import.js?v=185c7ca7';
+import * as P from './power.js?v=185c7ca7';
 
 const COLS = [['nick', '遊戲名稱'], ['gid', '遊戲 ID'], ['discord', 'Discord'], ['team', '所屬隊伍']];
 const dim = (t) => `<span class="dim">${t}</span>`;
